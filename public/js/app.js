@@ -253,7 +253,7 @@ function renderPass() {
   $("#passStatus").textContent = arrived ? "Checked In" : "Registered";
   $("#passStatus").className = `status ${arrived ? "in" : "wait"}`;
   $("#passText").textContent = arrived
-    ? `You hatched a ${creatureName(user.uid)}. Checked in at ${timeOf(pass.checkedInAt)}.`
+    ? `You hatched: ${creatureName(user.uid)}. Checked in at ${timeOf(pass.checkedInAt)}.`
     : "Show this pass at the venue. Your egg hatches when an organizer checks you in.";
 
   const hatchery = $("#hatchery");
@@ -396,7 +396,7 @@ async function checkIn(reg, arrived) {
   // Show the notification right away; Firestore syncs even if the venue Wi-Fi drops briefly.
   const saved = api.setCheckedIn(reg, arrived);
   if (arrived) {
-    toast(`${reg.name} is checked in`, `Their egg hatched into a ${creatureName(reg.uid)}.`,
+    toast(`${reg.name} is checked in`, `Their egg hatched: ${creatureName(reg.uid)}.`,
       { label: "Undo", run: () => checkIn(reg, false) });
   }
   try {
