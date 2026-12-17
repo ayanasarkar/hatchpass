@@ -1,5 +1,7 @@
 # HatchPass
 
+Live: https://hatchpass.web.app
+
 Campus event registration and check-in on Firebase. Your pass holds an egg, and it hatches
 into your own creature when an organizer checks you in.
 
@@ -35,15 +37,6 @@ Uses only Authentication, Cloud Firestore and Hosting, all on the free Spark pla
    Your site is at `https://YOUR-PROJECT-ID.web.app`. On macOS or Linux type `firebase`
    instead of `firebase.cmd`.
 
-## Test before you submit
-
-- Signed out: you see only the lock screen.
-- Sign in with a non-organizer account: no Check-in desk anywhere.
-- Register, reload: you get your pass, not the form.
-- Register a second account with the same roll number: it is refused.
-- Keep a student's pass open on a phone, check them in from a laptop: the egg hatches live.
-- Undo the check-in: the pass goes back to Registered.
-
 ## Data
 
 | Collection | Holds | Who can read |
@@ -55,11 +48,6 @@ Uses only Authentication, Cloud Firestore and Hosting, all on the free Spark pla
 
 The rules in `firestore.rules` enforce all of this on the server, so hiding buttons in the UI is
 not the only protection.
-
-## Before submitting
-
-- If the reviewer should try the organizer view, add their email under `organizers`.
-- The web config in `config.js` is not a secret; the security rules are what protect the data.
 
 ## Limits
 
