@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HatchPass: campus event check-in</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2C9 2 5 13 5 19a11 11 0 0 0 22 0C27 13 23 2 16 2Z' fill='%236a5fc4'/%3E%3Cpath d='M6 18l4-3 3 4 3-4 3 4 3-4 4 3' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true">
+    <svg viewBox="0 0 1440 600" preserveAspectRatio="none">
+      <path class="hill-1" d="M0 250C190 150 330 170 520 250S860 330 1060 210 1340 130 1440 180V600H0Z"/>
+      <path class="hill-2" d="M0 360C200 280 400 300 600 370S1000 420 1180 320 1380 280 1440 300V600H0Z"/>
+      <path class="hill-3" d="M0 440C260 390 420 470 700 450S1150 370 1440 430V600H0Z"/>
+      <path class="hill-4" d="M0 535C240 480 520 525 760 540S1220 480 1440 520V600H0Z"/>
+    </svg>
+  </div>
+  <div id="crowd" class="crowd" aria-hidden="true"></div>
+
+  <header class="menubar">
+    <div class="menu-left">
+      <span class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C9 2 5 13 5 19a11 11 0 0 0 22 0C27 13 23 2 16 2Z"/></svg>
+        HatchPass
+      </span>
+      <nav class="menu-nav signed-in" aria-label="Views" hidden>
+        <button data-view="pass">My pass</button>
+        <button data-view="desk" class="org-only" hidden>Check-in desk</button>
+        <button data-view="lobby">Lobby</button>
+      </nav>
+    </div>
+    <div class="menu-right">
+      <button id="themeBtn" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
+      </button>
+      <span id="clock" class="clock"></span>
+      <button id="signOutBtn" class="signed-in" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Signed out -->
+    <section id="lock" class="lock" hidden>
+      <p class="lock-date" id="lockDate"></p>
+      <p class="lock-time" id="lockTime" aria-hidden="true"></p>
+      <div class="lock-card">
+        <div class="lock-egg" id="lockEgg"></div>
+        <h1 data-event="name"></h1>
+        <p><span data-event="when"></span><br><span data-event="venue"></span></p>
+        <button class="btn primary big" id="signInBtn">Continue with Google</button>
+        <p class="hint" id="lockHint">Register once. Your egg hatches when you check in.</p>
+      </div>
+    </section>
+
+    <!-- App window -->
+    <section id="win" class="window" hidden>
+      <div class="titlebar">
+        <div class="lights">
+          <button class="light red" data-light="close" aria-label="Close window and show the lobby"><span>×</span></button>
+          <button class="light amber" data-light="min" aria-label="Minimize to the dock"><span>−</span></button>
+          <button class="light green" data-light="zoom" aria-label="Zoom window"><span>+</span></button>
+        </div>
+        <h2 id="winTitle">HatchPass</h2>
+        <span></span>
+      </div>
+
+      <div id="setup" class="pane center" hidden>
+        <h3>Connect your Firebase project</h3>
+        <p>Open <code>public/js/config.js</code>, paste your web app config, and reload. The README lists each step.</p>
+      </div>
+
+      <div id="loading" class="pane center" hidden><div class="spinner" role="status" aria-label="Loading"></div></div>
+
+      <div id="register" class="pane register" hidden>
+        <div class="register-egg">
+          <div id="registerEgg"></div>
+          <p><strong>This egg is yours.</strong><br>Something is inside. You'll find out what at the venue.</p>
+        </div>
+        <form id="regForm">
+          <h3>Register for <span data-event="name"></span></h3>
+          <div class="group">
+            <label>Name <input name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
+            <label>Roll number <input name="roll" required maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="As on your ID card"></label>
+            <label>Branch <select name="branch" required><option value="">Choose your branch</option></select></label>
+            <label>Email <input name="email" type="email" readonly></label>
+          </div>
+          <p class="hint">Email comes from your Google account. You can register only once, so check your details.</p>
+          <p class="error" id="regError" role="alert" hidden></p>
+          <button class="btn primary big" id="regBtn">Get my pass</button>
+        </form>
+      </div>
+
+      <div id="pass" class="pane pass-pane" hidden>
+        <article class="ticket">
+          <header>
+            <h3 data-event="name"></h3>
+            <p><span data-event="when"></span><br><span data-event="venue"></span></p>
+          </header>
+          <div class="nest">
+            <button id="hatchery" class="hatchery" aria-label="Your egg"></button>
+            <p class="status" id="passStatus"></p>
+            <p class="nest-text" id="passText" aria-live="polite"></p>
+          </div>
+          <dl>
+            <div><dt>Name</dt><dd data-f="name"></dd></div>
+            <div><dt>Roll number</dt><dd data-f="roll"></dd></div>
+            <div><dt>Branch</dt><dd data-f="branch"></dd></div>
+            <div><dt>Email</dt><dd data-f="email"></dd></div>
+          </dl>
+        </article>
+        <p class="pass-actions"><button class="btn" id="pngBtn">Download PNG</button></p>
+      </div>
+
+      <div id="desk" class="desk" hidden>
+        <aside class="sidebar">
+          <div id="filters"></div>
+          <div id="branchFilters"></div>
+        </aside>
+        <div class="desk-main">
+          <div class="toolbar">
+            <input id="search" type="search" placeholder="Search name or roll number" aria-label="Search attendees by name or roll number">
+            <button class="btn" id="spotBtn">Quick check-in <kbd id="kbd">Ctrl K</kbd></button>
+            <button class="btn" id="csvBtn">Export CSV</button>
+          </div>
+          <div class="summary">
+            <p><strong id="countIn">0</strong> of <span id="countAll">0</span> checked in</p>
+            <p class="muted"><span id="countWait">0</span> still to arrive</p>
+            <div class="bar" role="progressbar" aria-label="Attendance" aria-valuemin="0" aria-valuemax="100"><i id="barFill"></i></div>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Roll number</th><th>Branch</th><th>Status</th><th><span class="sr">Action</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p class="empty" id="empty" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lobby: the desktop itself -->
+    <section id="lobby" class="lobby" hidden>
+      <h1 id="lobbyTitle"></h1>
+      <p id="lobbyText"></p>
+      <button class="btn" id="fullBtn">Full screen</button>
+    </section>
+  </main>
+
+  <nav class="dock signed-in" aria-label="Dock" hidden>
+    <button data-view="pass" aria-label="My pass">
+      <span class="tile tile-pass"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9h22v5a2 2 0 0 0 0 4v5H5v-5a2 2 0 0 0 0-4Z" fill="#fff"/><path d="M20 10v12" stroke="#f0803c" stroke-width="2" stroke-dasharray="2 2"/></svg></span>
+      <span class="tip">My pass</span>
+    </button>
+    <button data-view="desk" class="org-only" aria-label="Check-in desk" hidden>
+      <span class="tile tile-desk"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="tip">Check-in desk</span>
+    </button>
+    <button data-view="lobby" aria-label="Lobby">
+      <span class="tile tile-lobby"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c-7 0-11 7-11 14s5 8 11 8 11-1 11-8S23 5 16 5Z" fill="#fff"/><circle cx="12" cy="17" r="2.2" fill="#2a2357"/><circle cx="20" cy="17" r="2.2" fill="#2a2357"/></svg></span>
+      <span class="tip">Lobby</span>
+    </button>
+  </nav>
+
+  <dialog id="spot" class="spot" aria-label="Quick check-in">
+    <input id="spotInput" placeholder="Type a name or roll number" autocomplete="off" aria-label="Name or roll number">
+    <ul id="spotList"></ul>
+    <p class="hint">Enter checks in the highlighted person. Esc closes.</p>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

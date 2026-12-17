@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Organizers are listed by hand in the console: organizers/<email in lowercase>
+    function isOrganizer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/organizers/$(request.auth.token.email.lower()));
+    }
+
+    match /organizers/{email} {
+      // You may only ask "am I an organizer?". Nobody can list or edit from the app.
+      allow get: if signedIn() && email == request.auth.token.email.lower();
+    }
+
+    match /registrations/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isOrganizer());
+      allow list: if isOrganizer();
+
+      // One document per Google account. A second attempt counts as an update, which students can't do.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'roll', 'branch', 'email', 'status', 'createdAt', 'checkedInAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.branch is string
+        && request.resource.data.branch.size() >= 1
+        && request.resource.data.branch.size() <= 40
+        && request.resource.data.roll is string
+        && request.resource.data.roll.matches('^[A-Z0-9-]{3,30}$')
+        && request.resource.data.status == 'registered'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.checkedInAt == null
+        && getAfter(/databases/$(database)/documents/rolls/$(request.resource.data.roll)).data.uid == uid;
+
+      // Organizers can flip the check-in status and nothing else.
+      allow update: if isOrganizer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkedInAt'])
+        && request.resource.data.status != resource.data.status
+        && (
+          (request.resource.data.status == 'checked_in' && request.resource.data.checkedInAt == request.time)
+          || (request.resource.data.status == 'registered' && request.resource.data.checkedInAt == null)
+        );
+    }
+
+    // Claims a roll number so two accounts can't register the same one.
+    match /rolls/{roll} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/registrations/$(request.auth.uid)).data.roll == roll;
+    }
+
+    // First names of people who have arrived, for the lobby.
+    match /wall/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOrganizer()
+        && request.resource.data.keys().hasOnly(['first', 'at'])
+        && request.resource.data.first is string
+        && request.resource.data.first.size() <= 20
+        && getAfter(/databases/$(database)/documents/registrations/$(uid)).data.status == 'checked_in';
+      allow delete: if isOrganizer();
+    }
+  }
+}
